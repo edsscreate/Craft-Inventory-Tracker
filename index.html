@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#b7d8c2" />
+  <title>Craft Inventory Tracker</title>
+  <style>
+    :root{
+      --bg:#f4fbf6;
+      --card:#ffffff;
+      --mint:#b7d8c2;
+      --mint2:#dff0e6;
+      --deep:#3e6551;
+      --text:#18241d;
+      --muted:#6c7b72;
+      --line:#d9e8df;
+      --danger:#d9534f;
+      --warn:#d89a20;
+      --ok:#2f8f5b;
+      --shadow:0 10px 25px rgba(45,91,63,.12);
+      --radius:18px;
+    }
+    *{box-sizing:border-box;}
+    html,body{margin:0;padding:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--text);}
+    body{min-height:100vh;}
+    .app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:92px;background:linear-gradient(180deg,#edf9f0 0%,#f8fcf9 42%,#f4fbf6 100%);}
+    header{position:sticky;top:0;z-index:10;padding:18px 18px 14px;background:rgba(244,251,246,.94);backdrop-filter:blur(12px);border-bottom:1px solid rgba(217,232,223,.7);}
+    .title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+    h1{font-size:22px;line-height:1.1;margin:0;color:var(--deep);letter-spacing:-.03em;}
+    .subtitle{margin:5px 0 0;color:var(--muted);font-size:13px;}
+    .pill{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 11px;font-size:12px;color:var(--deep);white-space:nowrap;}
+    main{padding:16px;}
+    .view{display:none;animation:fade .15s ease-in;}
+    .view.active{display:block;}
+    @keyframes fade{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+    .kpi{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:var(--radius);padding:14px;min-height:92px;}
+    .kpi span{display:block;font-size:12px;color:var(--muted);margin-bottom:8px;}
+    .kpi strong{font-size:28px;letter-spacing:-.04em;}
+    .card{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:var(--radius);padding:14px;margin-bottom:14px;}
+    .card h2{font-size:16px;margin:0 0 11px;color:var(--deep);}
+    .small{font-size:12px;color:var(--muted);}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #eef5f0;}
+    .row:last-child{border-bottom:0;}
+    .item-title{font-weight:700;font-size:14px;}
+    .item-meta{font-size:12px;color:var(--muted);margin-top:2px;}
+    .badge{display:inline-flex;align-items:center;border-radius:999px;padding:5px 8px;font-size:11px;font-weight:700;background:var(--mint2);color:var(--deep);}
+    .badge.low{background:#fff4d8;color:#8a5b00;}
+    .badge.out{background:#ffe3e1;color:#9c1d18;}
+    .badge.ok{background:#ddf4e8;color:#17613a;}
+    .stock{font-weight:800;white-space:nowrap;text-align:right;}
+    .stock small{display:block;font-weight:500;color:var(--muted);font-size:11px;}
+    label{display:block;font-size:12px;color:var(--deep);font-weight:700;margin:12px 0 6px;}
+    input,select,textarea{width:100%;border:1px solid var(--line);border-radius:14px;background:#fff;padding:13px 12px;font:inherit;font-size:15px;outline:none;}
+    textarea{min-height:76px;resize:vertical;}
+    input:focus,select:focus,textarea:focus{border-color:#7caf8c;box-shadow:0 0 0 3px rgba(124,175,140,.18);}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    button{border:0;border-radius:15px;padding:13px 14px;font:inherit;font-weight:800;cursor:pointer;}
+    .btn-primary{background:var(--deep);color:#fff;width:100%;box-shadow:0 8px 20px rgba(62,101,81,.2);}
+    .btn-secondary{background:var(--mint2);color:var(--deep);width:100%;}
+    .btn-light{background:#fff;color:var(--deep);border:1px solid var(--line);}
+    .btn-danger{background:#ffe3e1;color:#9c1d18;}
+    .btn-row{display:flex;gap:10px;margin-top:14px;}
+    .btn-row button{flex:1;}
+    .search{margin:0 0 12px;}
+    .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:20;max-width:560px;margin:0 auto;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.95);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);gap:5px;}
+    .nav-btn{padding:9px 5px 7px;border-radius:14px;background:transparent;color:var(--muted);font-size:11px;font-weight:800;}
+    .nav-btn.active{background:var(--mint2);color:var(--deep);}
+    .nav-btn b{display:block;font-size:18px;line-height:1;margin-bottom:3px;}
+    .empty{text-align:center;color:var(--muted);padding:22px 6px;font-size:13px;}
+    .toast{position:fixed;left:16px;right:16px;bottom:86px;max-width:528px;margin:0 auto;z-index:30;background:#17251d;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);display:none;font-size:13px;}
+    .toast.show{display:block;animation:toast .2s ease-out;}
+    @keyframes toast{from{transform:translateY(12px);opacity:.5}to{transform:translateY(0);opacity:1}}
+    .history-type{font-weight:800;font-size:11px;border-radius:999px;padding:4px 7px;}
+    .history-type.use{background:#ffe3e1;color:#9c1d18;}
+    .history-type.restock{background:#ddf4e8;color:#17613a;}
+    .mini-actions{display:flex;gap:7px;margin-top:8px;}
+    .mini-actions button{font-size:12px;padding:8px 10px;border-radius:11px;}
+    .hidden{display:none!important;}
+    .hint{background:#edf8f1;border:1px dashed #98c3a6;border-radius:14px;color:#486657;font-size:12px;padding:10px;margin:10px 0 0;line-height:1.35;}
+    @media (min-width:561px){.bottom-nav{border-radius:22px 22px 0 0}.app{box-shadow:0 0 0 1px var(--line)}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-row">
+      <div>
+        <h1>Craft Inventory</h1>
+        <p class="subtitle">Materials tracker for papers, ink, packaging, and supplies</p>
+      </div>
+      <div class="pill" id="todayPill"></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="view active" id="dashboardView">
+      <div class="grid">
+        <div class="kpi"><span>Total Items</span><strong id="kpiItems">0</strong></div>
+        <div class="kpi"><span>Low Stock</span><strong id="kpiLow">0</strong></div>
+        <div class="kpi"><span>Out of Stock</span><strong id="kpiOut">0</strong></div>
+        <div class="kpi"><span>Stock Value</span><strong id="kpiValue">₱0</strong></div>
+      </div>
+      <div class="card">
+        <h2>Paubos na Stock</h2>
+        <div id="lowStockList"></div>
+      </div>
+      <div class="card">
+        <h2>Recent Activity</h2>
+        <div id="recentList"></div>
+      </div>
+    </section>
+
+    <section class="view" id="itemsView">
+      <input class="search" id="itemSearch" placeholder="Search item / category / location" />
+      <div class="card">
+        <h2>Add / Edit Item</h2>
+        <input type="hidden" id="itemId" />
+        <label>Item Name</label>
+        <input id="itemName" placeholder="Ex. Matte Photo Paper A4" />
+        <div class="form-grid">
+          <div>
+            <label>Category</label>
+            <select id="itemCategory">
+              <option>Papers</option>
+              <option>Sticker</option>
+              <option>Ink</option>
+              <option>Lamination</option>
+              <option>Packaging</option>
+              <option>Adhesive</option>
+              <option>Others</option>
+            </select>
+          </div>
+          <div>
+            <label>Unit</label>
+            <select id="itemUnit">
+              <option>pcs</option>
+              <option>sheets</option>
+              <option>packs</option>
+              <option>rolls</option>
+              <option>bottles</option>
+              <option>sets</option>
+            </select>
+          </div>
+          <div>
+            <label>Current Stock</label>
+            <input id="itemStock" type="number" min="0" step="0.01" placeholder="0" />
+          </div>
+          <div>
+            <label>Low Stock Alert</label>
+            <input id="itemReorder" type="number" min="0" step="0.01" placeholder="10" />
+          </div>
+          <div>
+            <label>Cost per Unit</label>
+            <input id="itemCost" type="number" min="0" step="0.01" placeholder="0" />
+          </div>
+          <div>
+            <label>Location / Box</label>
+            <input id="itemLocation" placeholder="Ex. Drawer 1" />
+          </div>
+        </div>
+        <label>Notes</label>
+        <textarea id="itemNotes" placeholder="Brand, size, supplier, etc."></textarea>
+        <div class="btn-row">
+          <button class="btn-secondary" onclick="resetItemForm()">Clear</button>
+          <button class="btn-primary" onclick="saveItem()">Save Item</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Inventory List</h2>
+        <div id="itemsList"></div>
+      </div>
+    </section>
+
+    <section class="view" id="useView">
+      <div class="card">
+        <h2>Material Used</h2>
+        <label>Date</label>
+        <input id="useDate" type="date" />
+        <label>Order / Customer / Project</label>
+        <input id="useProject" placeholder="Ex. Chelsea nameplate / Ms. Anna" />
+        <label>Item Used</label>
+        <select id="useItem"></select>
+        <div class="hint" id="useStockHint">Available stock: 0</div>
+        <label>Quantity Used</label>
+        <input id="useQty" type="number" min="0" step="0.01" placeholder="0" />
+        <label>Remarks</label>
+        <textarea id="useRemarks" placeholder="Ex. 10 sheets for 5 nameplates"></textarea>
+        <button class="btn-primary" style="margin-top:14px" onclick="saveUsage()">Save Used Material</button>
+      </div>
+    </section>
+
+    <section class="view" id="restockView">
+      <div class="card">
+        <h2>Add Restock</h2>
+        <label>Date</label>
+        <input id="restockDate" type="date" />
+        <label>Item</label>
+        <select id="restockItem"></select>
+        <div class="form-grid">
+          <div>
+            <label>Quantity Added</label>
+            <input id="restockQty" type="number" min="0" step="0.01" placeholder="0" />
+          </div>
+          <div>
+            <label>Cost per Unit</label>
+            <input id="restockCost" type="number" min="0" step="0.01" placeholder="optional" />
+          </div>
+        </div>
+        <label>Supplier / Store</label>
+        <input id="restockSupplier" placeholder="Ex. Shopee / Divisoria / National Bookstore" />
+        <label>Remarks</label>
+        <textarea id="restockRemarks" placeholder="Receipt no., brand, etc."></textarea>
+        <button class="btn-primary" style="margin-top:14px" onclick="saveRestock()">Save Restock</button>
+      </div>
+    </section>
+
+    <section class="view" id="historyView">
+      <div class="card">
+        <h2>Backup / Export</h2>
+        <div class="btn-row">
+          <button class="btn-secondary" onclick="exportJSON()">Backup File</button>
+          <button class="btn-secondary" onclick="exportCSV()">Export CSV</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn-light" onclick="document.getElementById('importFile').click()">Import Backup</button>
+          <button class="btn-danger" onclick="clearAllData()">Reset All</button>
+        </div>
+        <input class="hidden" type="file" id="importFile" accept="application/json" onchange="importJSON(event)" />
+        <div class="hint">Tip: Mag-backup weekly para safe ang inventory records mo.</div>
+      </div>
+      <div class="card">
+        <h2>Transaction History</h2>
+        <div id="historyList"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="showView('dashboard', this)"><b>⌂</b>Home</button>
+    <button class="nav-btn" onclick="showView('items', this)"><b>▦</b>Items</button>
+    <button class="nav-btn" onclick="showView('use', this)"><b>−</b>Use</button>
+    <button class="nav-btn" onclick="showView('restock', this)"><b>＋</b>Restock</button>
+    <button class="nav-btn" onclick="showView('history', this)"><b>↺</b>Logs</button>
+  </nav>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'edss_craft_inventory_v1';
+const peso = new Intl.NumberFormat('en-PH', { style:'currency', currency:'PHP', maximumFractionDigits:0 });
+
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function fmtDate(d){ if(!d) return ''; const x = new Date(d + 'T00:00:00'); return x.toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}); }
+function uid(){ return 'ID' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function num(v){ return Number(v || 0); }
+
+const sampleData = {
+  items: [
+    {id:uid(), name:'Matte Photo Paper A4', category:'Papers', unit:'sheets', stock:80, reorder:25, cost:4, location:'Paper Box A', notes:'For nameplates and prints'},
+    {id:uid(), name:'Glossy Photo Paper A4', category:'Papers', unit:'sheets', stock:18, reorder:20, cost:5, location:'Paper Box A', notes:'Low stock sample'},
+    {id:uid(), name:'Sticker Paper A4', category:'Sticker', unit:'sheets', stock:35, reorder:15, cost:7, location:'Drawer 2', notes:'Matte sticker'},
+    {id:uid(), name:'Lamination Film A4', category:'Lamination', unit:'sheets', stock:22, reorder:20, cost:3, location:'Laminator area', notes:''},
+    {id:uid(), name:'Kraft Paper Bag', category:'Packaging', unit:'pcs', stock:8, reorder:20, cost:6, location:'Packaging bin', notes:'For orders'},
+    {id:uid(), name:'Glue Stick', category:'Adhesive', unit:'pcs', stock:0, reorder:5, cost:18, location:'Tools box', notes:'Out of stock sample'}
+  ],
+  transactions: []
+};
+
+let db = loadDB();
+
+function loadDB(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  const copy = JSON.parse(JSON.stringify(sampleData));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(copy));
+  return copy;
+}
+function saveDB(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
+function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2200); }
+function getItem(id){ return db.items.find(x=>x.id===id); }
+function itemStatus(item){
+  if(num(item.stock)<=0) return 'OUT';
+  if(num(item.stock)<=num(item.reorder)) return 'LOW';
+  return 'OK';
+}
+function statusBadge(item){
+  const s=itemStatus(item);
+  if(s==='OUT') return '<span class="badge out">OUT</span>';
+  if(s==='LOW') return '<span class="badge low">LOW</span>';
+  return '<span class="badge ok">OK</span>';
+}
+function escapeHTML(str){
+  return String(str ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+}
+
+function showView(name, btn){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById(name+'View').classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  renderAll();
+}
+
+function renderAll(){
+  renderKPIs(); renderLowStock(); renderRecent(); renderItems(); renderDropdowns(); renderHistory(); updateUseHint();
+}
+function renderKPIs(){
+  const low = db.items.filter(i=>itemStatus(i)==='LOW').length;
+  const out = db.items.filter(i=>itemStatus(i)==='OUT').length;
+  const value = db.items.reduce((sum,i)=>sum + num(i.stock)*num(i.cost),0);
+  document.getElementById('kpiItems').textContent = db.items.length;
+  document.getElementById('kpiLow').textContent = low;
+  document.getElementById('kpiOut').textContent = out;
+  document.getElementById('kpiValue').textContent = peso.format(value);
+}
+function renderLowStock(){
+  const wrap = document.getElementById('lowStockList');
+  const list = db.items.filter(i=>itemStatus(i)!=='OK').sort((a,b)=>num(a.stock)-num(b.stock));
+  if(!list.length){ wrap.innerHTML='<div class="empty">Walang low stock. Good job!</div>'; return; }
+  wrap.innerHTML = list.map(i=>`
+    <div class="row">
+      <div><div class="item-title">${escapeHTML(i.name)}</div><div class="item-meta">${escapeHTML(i.category)} • Alert at ${num(i.reorder)} ${escapeHTML(i.unit)}</div></div>
+      <div class="stock">${num(i.stock)}<small>${escapeHTML(i.unit)}</small>${statusBadge(i)}</div>
+    </div>`).join('');
+}
+function renderRecent(){
+  const wrap = document.getElementById('recentList');
+  const list = [...db.transactions].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,5);
+  if(!list.length){ wrap.innerHTML='<div class="empty">Wala pang transaction.</div>'; return; }
+  wrap.innerHTML = list.map(t=>transactionRow(t)).join('');
+}
+function renderItems(){
+  const wrap = document.getElementById('itemsList');
+  const q = document.getElementById('itemSearch').value.toLowerCase().trim();
+  const list = db.items.filter(i => [i.name,i.category,i.location,i.notes].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
+  if(!list.length){ wrap.innerHTML='<div class="empty">No item found.</div>'; return; }
+  wrap.innerHTML = list.map(i=>`
+    <div class="row">
+      <div style="flex:1">
+        <div class="item-title">${escapeHTML(i.name)}</div>
+        <div class="item-meta">${escapeHTML(i.category)} • ${escapeHTML(i.location || 'No location')} • ₱${num(i.cost)}/${escapeHTML(i.unit)}</div>
+        <div class="mini-actions">
+          <button class="btn-light" onclick="editItem('${i.id}')">Edit</button>
+          <button class="btn-danger" onclick="deleteItem('${i.id}')">Delete</button>
+        </div>
+      </div>
+      <div class="stock">${num(i.stock)}<small>${escapeHTML(i.unit)}</small>${statusBadge(i)}</div>
+    </div>`).join('');
+}
+function renderDropdowns(){
+  const opts = db.items.sort((a,b)=>a.name.localeCompare(b.name)).map(i=>`<option value="${i.id}">${escapeHTML(i.name)} — ${num(i.stock)} ${escapeHTML(i.unit)}</option>`).join('');
+  ['useItem','restockItem'].forEach(id=>{
+    const el=document.getElementById(id); const old=el.value; el.innerHTML = opts || '<option value="">No items yet</option>'; if(old) el.value=old;
+  });
+}
+function transactionRow(t){
+  const item = getItem(t.itemId);
+  const name = item ? item.name : (t.itemName || 'Deleted item');
+  const unit = item ? item.unit : (t.unit || '');
+  const typeClass = t.type === 'USE' ? 'use' : 'restock';
+  const sign = t.type === 'USE' ? '-' : '+';
+  const project = t.type === 'USE' ? (t.project || 'No project') : (t.supplier || 'Restock');
+  return `<div class="row">
+    <div>
+      <div><span class="history-type ${typeClass}">${t.type}</span> <span class="small">${fmtDate(t.date)}</span></div>
+      <div class="item-title" style="margin-top:5px">${escapeHTML(name)}</div>
+      <div class="item-meta">${escapeHTML(project)} ${t.remarks ? '• '+escapeHTML(t.remarks) : ''}</div>
+    </div>
+    <div class="stock">${sign}${num(t.qty)}<small>${escapeHTML(unit)}</small></div>
+  </div>`;
+}
+function renderHistory(){
+  const wrap = document.getElementById('historyList');
+  const list = [...db.transactions].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+  if(!list.length){ wrap.innerHTML='<div class="empty">No history yet.</div>'; return; }
+  wrap.innerHTML = list.map(t=>transactionRow(t)).join('');
+}
+
+function resetItemForm(){
+  ['itemId','itemName','itemStock','itemReorder','itemCost','itemLocation','itemNotes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('itemCategory').value='Papers'; document.getElementById('itemUnit').value='pcs';
+}
+function saveItem(){
+  const id = document.getElementById('itemId').value || uid();
+  const name = document.getElementById('itemName').value.trim();
+  if(!name){ toast('Lagyan muna ng item name.'); return; }
+  const data = {
+    id, name,
+    category:document.getElementById('itemCategory').value,
+    unit:document.getElementById('itemUnit').value,
+    stock:num(document.getElementById('itemStock').value),
+    reorder:num(document.getElementById('itemReorder').value),
+    cost:num(document.getElementById('itemCost').value),
+    location:document.getElementById('itemLocation').value.trim(),
+    notes:document.getElementById('itemNotes').value.trim()
+  };
+  const idx = db.items.findIndex(x=>x.id===id);
+  if(idx>=0) db.items[idx]=data; else db.items.push(data);
+  saveDB(); resetItemForm(); renderAll(); toast('Item saved.');
+}
+function editItem(id){
+  const i = getItem(id); if(!i) return;
+  document.getElementById('itemId').value=i.id;
+  document.getElementById('itemName').value=i.name;
+  document.getElementById('itemCategory').value=i.category;
+  document.getElementById('itemUnit').value=i.unit;
+  document.getElementById('itemStock').value=i.stock;
+  document.getElementById('itemReorder').value=i.reorder;
+  document.getElementById('itemCost').value=i.cost;
+  document.getElementById('itemLocation').value=i.location || '';
+  document.getElementById('itemNotes').value=i.notes || '';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function deleteItem(id){
+  const i=getItem(id); if(!i) return;
+  if(!confirm('Delete '+i.name+'? Hindi mabubura ang old logs, pero mawawala sa item list.')) return;
+  db.items = db.items.filter(x=>x.id!==id); saveDB(); renderAll(); toast('Item deleted.');
+}
+
+function updateUseHint(){
+  const i=getItem(document.getElementById('useItem').value);
+  document.getElementById('useStockHint').textContent = i ? `Available stock: ${num(i.stock)} ${i.unit}` : 'Available stock: 0';
+}
+function saveUsage(){
+  const item = getItem(document.getElementById('useItem').value);
+  const qty = num(document.getElementById('useQty').value);
+  if(!item){ toast('Pili muna ng item.'); return; }
+  if(qty<=0){ toast('Lagyan muna ng quantity used.'); return; }
+  if(qty > num(item.stock)){
+    if(!confirm(`Mas mataas ang gamit (${qty}) kaysa stock (${item.stock}). Itutuloy ba?`)) return;
+  }
+  item.stock = Math.max(0, num(item.stock) - qty);
+  db.transactions.push({id:uid(), type:'USE', date:document.getElementById('useDate').value || todayISO(), itemId:item.id, itemName:item.name, unit:item.unit, qty, project:document.getElementById('useProject').value.trim(), remarks:document.getElementById('useRemarks').value.trim(), createdAt:new Date().toISOString()});
+  document.getElementById('useQty').value=''; document.getElementById('useRemarks').value='';
+  saveDB(); renderAll(); toast('Material used saved. Stock updated.');
+}
+function saveRestock(){
+  const item = getItem(document.getElementById('restockItem').value);
+  const qty = num(document.getElementById('restockQty').value);
+  const cost = document.getElementById('restockCost').value;
+  if(!item){ toast('Pili muna ng item.'); return; }
+  if(qty<=0){ toast('Lagyan muna ng quantity added.'); return; }
+  item.stock = num(item.stock) + qty;
+  if(cost !== '') item.cost = num(cost);
+  db.transactions.push({id:uid(), type:'RESTOCK', date:document.getElementById('restockDate').value || todayISO(), itemId:item.id, itemName:item.name, unit:item.unit, qty, supplier:document.getElementById('restockSupplier').value.trim(), remarks:document.getElementById('restockRemarks').value.trim(), createdAt:new Date().toISOString()});
+  document.getElementById('restockQty').value=''; document.getElementById('restockCost').value=''; document.getElementById('restockRemarks').value='';
+  saveDB(); renderAll(); toast('Restock saved. Stock updated.');
+}
+
+function download(filename, text, type){
+  const blob = new Blob([text], {type}); const url = URL.createObjectURL(blob); const a = document.createElement('a');
+  a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),500);
+}
+function exportJSON(){ download('craft_inventory_backup_'+todayISO()+'.json', JSON.stringify(db,null,2), 'application/json'); }
+function exportCSV(){
+  const lines = [['Item Name','Category','Unit','Current Stock','Low Alert','Cost Per Unit','Location','Status']];
+  db.items.forEach(i=>lines.push([i.name,i.category,i.unit,i.stock,i.reorder,i.cost,i.location,itemStatus(i)]));
+  const csv = lines.map(r=>r.map(c=>'"'+String(c ?? '').replace(/"/g,'""')+'"').join(',')).join('\n');
+  download('craft_inventory_items_'+todayISO()+'.csv', csv, 'text/csv');
+}
+function importJSON(event){
+  const file = event.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const data = JSON.parse(e.target.result);
+      if(!Array.isArray(data.items) || !Array.isArray(data.transactions)) throw new Error('Invalid file');
+      db=data; saveDB(); renderAll(); toast('Backup imported.');
+    }catch(err){ toast('Hindi valid ang backup file.'); }
+  };
+  reader.readAsText(file);
+}
+function clearAllData(){
+  if(!confirm('Reset all data? Mabubura ang items and logs sa phone/browser na ito.')) return;
+  db = {items:[], transactions:[]}; saveDB(); renderAll(); toast('All data reset.');
+}
+
+document.getElementById('itemSearch').addEventListener('input', renderItems);
+document.getElementById('useItem').addEventListener('change', updateUseHint);
+
+document.getElementById('todayPill').textContent = fmtDate(todayISO());
+document.getElementById('useDate').value = todayISO();
+document.getElementById('restockDate').value = todayISO();
+renderAll();
+</script>
+</body>
+</html>
